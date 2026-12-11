@@ -117,6 +117,7 @@ resource "aws_instance" "linux" {
   vpc_security_group_ids      = [aws_security_group.lab.id]
   key_name                    = var.key_name
   associate_public_ip_address = true
+  iam_instance_profile        = var.ssm_profile == "" ? null : var.ssm_profile # Session Manager access
   user_data                   = local.linux_user_data
 
   metadata_options {
@@ -140,6 +141,7 @@ resource "aws_instance" "windows" {
   vpc_security_group_ids      = [aws_security_group.lab.id]
   key_name                    = var.key_name # used to encrypt the Administrator password
   associate_public_ip_address = true
+  iam_instance_profile        = var.ssm_profile == "" ? null : var.ssm_profile
 
   metadata_options {
     http_tokens = "required"

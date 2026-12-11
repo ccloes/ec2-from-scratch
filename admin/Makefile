@@ -11,7 +11,7 @@ INSTANCE_TYPES ?= t3.micro,t3.small,t3a.micro,t2.micro,t4g.micro,t4g.small
 export REGION EXPIRES_HOURS INSTANCE_TYPES
 export AWS_DEFAULT_REGION := $(REGION)
 
-.PHONY: help setup policy show-policy student students quota audit teardown teardown-resources teardown-all nuke
+.PHONY: help setup policy show-policy ssm-role update-students student students quota audit teardown teardown-resources teardown-all nuke
 
 help: ## Show this help
 	@echo ""; echo "  🎛️  Instructor console (region $(REGION))"; echo ""
@@ -21,11 +21,17 @@ help: ## Show this help
 setup: ## Create admin/.env from admin/.env.sample (profile, region, expiry)
 	@bash setup-env.sh $(if $(FORCE),--force)
 
-show-policy: ## Print the rendered student policy (no AWS changes)
-	@bash render-policy.sh
+show-policy: ## Print both rendered student policies (no AWS changes)
+	@bash render-policy.sh student-policy.json; bash render-policy.sh student-ssm-policy.json
 
-policy: ## Create/update the shared student policy (sets the expiry: EXPIRES_HOURS=24)
+policy: ## Create/update the 2 shared student policies; applies to ALL students at once (EXPIRES_HOURS=24)
 	@bash create-policy.sh
+
+ssm-role: ## Create the shared SSM instance role/profile students attach to instances (once)
+	@bash create-ssm-role.sh
+
+update-students: ## Update EVERY student: republish policies, fix tags, reattach policies (STRICT=--strict removes extras)
+	@bash update-students.sh $(STRICT)
 
 student: ## Create a student + API keys:  make student STUDENT=alice   (or STUDENTS="alice bob carol")
 	@test -n "$(STUDENT)$(STUDENTS)" || { echo "Usage: make student STUDENT=alice"; exit 1; }
@@ -58,5 +64,8 @@ teardown-all: ## Delete ALL students: every tagged resource, every lab IAM user
 	   bash delete-student.sh $${u#ec2lab-student-} || true; done
 	@bash sweep.sh --all
 
-nuke: teardown-all ## teardown-all + remove the shared policy (account returns to pre-lab state)
-	@aws iam delete-policy --policy-arn arn:aws:iam::$$(aws sts get-caller-identity --query Account --output text):policy/ec2lab/ec2lab-student-policy && echo "✅ Policy removed" || true
+nuke: teardown-all ## teardown-all + remove the shared policies and SSM role (account returns to pre-lab state)
+	@acct=$$(aws sts get-caller-identity --query Account --output text); \
+	 for p in ec2lab-student-policy ec2lab-student-ssm-policy; do \
+	   aws iam delete-policy --policy-arn arn:aws:iam::$$acct:policy/ec2lab/$$p >/dev/null 2>&1 && echo "✅ Removed $$p" || true; done
+	@bash create-ssm-role.sh --delete

@@ -8,6 +8,7 @@ export interface Ec2LabProps extends cdk.StackProps {
   myCidr: string;
   linuxInstanceType: string;
   windowsInstanceType: string;
+  ssmProfile: string; // instance profile for Session Manager ('' = none)
   architecture: 'x86_64' | 'arm64';
 }
 
@@ -66,10 +67,12 @@ export class Ec2LabStack extends cdk.Stack {
 
     // NOTE: we use the L1 CfnInstance on purpose. The friendlier L2 `ec2.Instance` always creates an
     // IAM role + instance profile, and student credentials are (deliberately) not allowed to touch IAM.
+    // Instead we attach the instructor's pre-made instance profile by name (Session Manager access).
     const linux = new ec2.CfnInstance(this, 'Linux', {
       imageId: linuxAmi,
       instanceType: props.linuxInstanceType,
       keyName: props.keyName,
+      iamInstanceProfile: props.ssmProfile || undefined, // Session Manager access
       networkInterfaces: [nic],
       metadataOptions: { httpTokens: 'required' },
       blockDeviceMappings: [{ deviceName: '/dev/xvda', ebs: { volumeSize: 8, volumeType: 'gp3', deleteOnTermination: true } }],
@@ -85,6 +88,7 @@ export class Ec2LabStack extends cdk.Stack {
       imageId: windowsAmi,
       instanceType: props.windowsInstanceType,
       keyName: props.keyName, // used to encrypt the Administrator password
+      iamInstanceProfile: props.ssmProfile || undefined,
       networkInterfaces: [nic],
       metadataOptions: { httpTokens: 'required' },
       blockDeviceMappings: [{ deviceName: '/dev/sda1', ebs: { volumeSize: 30, volumeType: 'gp3', deleteOnTermination: true } }],

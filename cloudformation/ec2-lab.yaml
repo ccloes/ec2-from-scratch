@@ -25,6 +25,10 @@ Parameters:
     Type: String
     Default: t3.micro
     AllowedValues: [t3.micro, t3.small, t3a.micro, t2.micro]
+  SsmProfile:
+    Type: String
+    Default: ec2lab-ssm-profile
+    Description: Instance profile for Session Manager (created by the instructor). Empty = none.
   # These two are SSM *paths*; CloudFormation resolves them to the newest AMI ID at deploy time.
   LinuxImageId:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
@@ -32,6 +36,9 @@ Parameters:
   WindowsImageId:
     Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
     Default: /aws/service/ami-windows-latest/Windows_Server-2022-English-Full-Base
+
+Conditions:
+  HasSsmProfile: !Not [!Equals [!Ref SsmProfile, ""]]
 
 Resources:
   # --- Network ---------------------------------------------------------------
@@ -108,6 +115,7 @@ Resources:
       ImageId: !Ref LinuxImageId
       InstanceType: !Ref LinuxInstanceType
       KeyName: !Ref KeyName
+      IamInstanceProfile: !If [HasSsmProfile, !Ref SsmProfile, !Ref "AWS::NoValue"]
       NetworkInterfaces:
         - DeviceIndex: "0"
           AssociatePublicIpAddress: true
@@ -140,6 +148,7 @@ Resources:
       ImageId: !Ref WindowsImageId
       InstanceType: !Ref WindowsInstanceType
       KeyName: !Ref KeyName # used to encrypt the Administrator password
+      IamInstanceProfile: !If [HasSsmProfile, !Ref SsmProfile, !Ref "AWS::NoValue"]
       NetworkInterfaces:
         - DeviceIndex: "0"
           AssociatePublicIpAddress: true

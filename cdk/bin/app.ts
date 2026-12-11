@@ -18,6 +18,7 @@ new Ec2LabStack(app, `ec2lab-${student}-cdk`, {
   myCidr: need('MY_CIDR'),
   linuxInstanceType: process.env.LINUX_TYPE ?? 't3.micro',
   windowsInstanceType: process.env.WINDOWS_TYPE ?? 't3.micro',
+  ssmProfile: process.env.SSM_PROFILE ?? 'ec2lab-ssm-profile',
   architecture: process.env.ARCH === 'arm64' ? 'arm64' : 'x86_64',
   tags, // stack tags -> CloudFormation copies them to every resource
   // The "no bootstrap" synthesizer: deploys with YOUR credentials straight to CloudFormation.

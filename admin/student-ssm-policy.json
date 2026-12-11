@@ -1,0 +1,55 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "LabExpired",
+      "Effect": "Deny",
+      "Action": "*",
+      "Resource": "*",
+      "Condition": { "DateGreaterThan": { "aws:CurrentTime": "__EXPIRES__" } }
+    },
+    {
+      "Sid": "SeeWhichInstancesAreSsmReady",
+      "Effect": "Allow",
+      "Action": ["ssm:DescribeInstanceInformation", "ssm:GetConnectionStatus", "ssm:DescribeSessions"],
+      "Resource": "*",
+      "Condition": { "StringEquals": { "aws:RequestedRegion": "__REGION__" } }
+    },
+    {
+      "Sid": "StartSessionOnOwnTaggedInstancesOnly",
+      "Effect": "Allow",
+      "Action": "ssm:StartSession",
+      "Resource": "arn:aws:ec2:__REGION__:__ACCOUNT__:instance/*",
+      "Condition": { "StringEquals": { "ssm:resourceTag/Student": "${aws:PrincipalTag/Student}" } }
+    },
+    {
+      "Sid": "OnlyShellSshAndLocalPortForwardDocuments",
+      "Effect": "Allow",
+      "Action": "ssm:StartSession",
+      "Resource": [
+        "arn:aws:ssm:__REGION__::document/SSM-SessionManagerRunShell",
+        "arn:aws:ssm:__REGION__::document/AWS-StartSSHSession",
+        "arn:aws:ssm:__REGION__::document/AWS-StartPortForwardingSession"
+      ]
+    },
+    {
+      "Sid": "EndOrResumeOwnSessionsOnly",
+      "Effect": "Allow",
+      "Action": ["ssm:TerminateSession", "ssm:ResumeSession"],
+      "Resource": "arn:aws:ssm:*:*:session/${aws:username}-*"
+    },
+    {
+      "Sid": "AttachOnlyTheLabSsmRoleToEc2",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::__ACCOUNT__:role/ec2lab/ec2lab-ssm-role",
+      "Condition": { "StringEquals": { "iam:PassedToService": "ec2.amazonaws.com" } }
+    },
+    {
+      "Sid": "ReadTheLabInstanceProfile",
+      "Effect": "Allow",
+      "Action": "iam:GetInstanceProfile",
+      "Resource": "arn:aws:iam::__ACCOUNT__:instance-profile/ec2lab/ec2lab-ssm-profile"
+    }
+  ]
+}

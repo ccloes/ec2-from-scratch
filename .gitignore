@@ -1,0 +1,19 @@
+# Secrets — never commit
+.env
+.keys/
+*.pem
+admin/out/
+
+# Local state / build output
+.quest/
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/crash.log
+cdk/node_modules/
+cdk/cdk.out/
+cdk/cdk.context.json
+cdk/*.js
+cdk/bin/*.js
+cdk/lib/*.js
+cdk/**/*.d.ts

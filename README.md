@@ -87,16 +87,26 @@ For RDP install Remmina (`sudo apt-get install remmina`).
 No `git clone` access? On the repo page choose **Code → Download ZIP**, unzip, and `cd` into it.
 Prefer containers? Open the repo in VS Code and choose **Reopen in Container** (`.devcontainer/` has everything except an RDP client).
 
-## Step 1 — Drop in your credentials
+## Step 1 — Create your private `.env` (the right way to keep secrets)
 
-Your instructor sends you a file. Save it as **`.env`** in the repo root (see [`.env.example`](.env.example)). It holds your AWS keys, the region and your **STUDENT** name. That name is your namespace: everything you build is called `ec2lab-<yourname>-…` and tagged with it.
+Your instructor sends you an `.env`-style file with your AWS keys, the region and your **STUDENT** name. That name is your namespace: everything you build is called `ec2lab-<yourname>-…` and tagged with it.
 
 ```bash
-make check      # ✅ tools OK, credentials OK
+make setup                          # interactive: copies .env.sample to .env and asks for your values (secret typed hidden)
+# or, if you were sent a file:
+make setup FROM=~/Downloads/yourname.env
+make check                          # ✅ tools OK, credentials OK
 ```
 
+What `make setup` teaches (and enforces):
+
+* real values live **only** in `.env`, never in `.env.sample` (the sample is the safe, committed template)
+* `.env` is listed in `.gitignore`: setup refuses to continue if it isn't, or if git is tracking it
+* the file is locked down with `chmod 600` so only you can read it
+* it never prints your secret
+
 > `make check` refuses to run if the keys aren't the lab's, so you can't accidentally build in some other AWS account.
-> Never commit `.env` or the `.keys/` folder (they're git-ignored). The keys stop working automatically when the session expires.
+> Never paste `.env` into Slack, tickets or screenshots. The keys stop working automatically when the session expires; if you think they leaked, tell your instructor.
 
 ## Step 2 — The quests
 
@@ -152,7 +162,7 @@ Everything defaults to **free-tier-eligible `t3.micro`** with an 8 GB (Linux) / 
 
 | Symptom | Fix |
 |---|---|
-| `AWS credentials are not working` | `.env` missing or in the wrong folder; keys expired (ask your instructor) |
+| `AWS credentials are not working` | `.env` missing or in the wrong folder (run `make setup`); keys expired (ask your instructor) |
 | `VpcLimitExceeded` / `InternetGatewayLimitExceeded` | Too many networks in the account: `make destroy-all`, tell your instructor |
 | `UnauthorizedOperation` | You tried something outside the lab's fence (other region, bigger instance, another student's resource) |
 | SSH `Connection timed out` | Your IP changed (VPN/Wi-Fi). Re-run `make <m>-up`: it updates the firewall with your new IP. Or set `MY_CIDR=x.x.x.x/32` |
@@ -162,16 +172,17 @@ Everything defaults to **free-tier-eligible `t3.micro`** with an 8 GB (Linux) / 
 
 ## Instructors
 
-See [`docs/INSTRUCTOR.md`](docs/INSTRUCTOR.md): create locked-down student API keys, size account limits, audit, and tear everything down centrally.
+See [`docs/INSTRUCTOR.md`](docs/INSTRUCTOR.md): create locked-down student API keys, size account limits, audit, and tear everything down centrally. Start with `cd admin && make setup`.
 
 ## Layout
 
 ```
+.env.sample           safe template for your private .env (make setup)
 Makefile              student commands (make help)
-scripts/              prereq installer, credential check, ssh/rdp/verify helpers, badges
+scripts/              prereq installer, env setup, credential check, ssh/rdp/verify helpers, badges
 terraform/            Quest 1
 cloudformation/       Quest 2
 cdk/                  Quest 3
-admin/                instructor console: student policy, key creation, sweeper, quotas
+admin/                instructor console: .env setup, student policy, key creation, sweeper, quotas
 docs/                 concepts + instructor guide
 ```

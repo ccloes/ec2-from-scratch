@@ -2,10 +2,17 @@
 
 Everything here runs from `admin/` with **your own admin credentials** (`cd admin && make help`). Students never see this folder's tooling.
 
+## First time: create your admin `.env`
+
+```bash
+cd admin && make setup     # copies admin/.env.sample to admin/.env (git-ignored, chmod 600): AWS profile, region, expiry
+```
+Use an AWS profile or SSO login for your own access rather than pasting long-lived admin keys into the file. The student hand-outs in `admin/out/` are secrets too (also git-ignored). `make setup` refuses to continue if `admin/.env` is not ignored or is tracked by git.
+
 ## Before class (≈10 minutes, but start the quota request a day early)
 
 ```bash
-export AWS_DEFAULT_REGION=us-west-2          # the region students will use
+export AWS_DEFAULT_REGION=us-west-2          # the region students will use (or set it in admin/.env)
 cd admin
 make quota N=12                              # what 12 students need vs. what the account allows
 make quota N=12 REQUEST=--request            # ask AWS for the increases
@@ -13,7 +20,7 @@ make policy EXPIRES_HOURS=24                 # create the ONE shared student pol
 make student STUDENTS="alice bob carol"      # one IAM user + API key each → admin/out/<name>.env
 ```
 
-Send each student their `admin/out/<name>.env` over a private channel (DM, not a shared channel). They save it as `.env` in the repo.
+Send each student their `admin/out/<name>.env` over a private channel (DM, not a shared channel). They run `make setup FROM=<that file>` (or save it as `.env` themselves).
 
 **Dry run first.** Create a student called `test`, put its `.env` in a clone of this repo, and run `make tf-up verify-tf`, `make cfn-up verify-cfn`, `make cdk-up verify-cdk`, `make destroy-all`. The IAM policy was written against AWS's documented permission model but **has not been run against a live account by the author**; this 20-minute dry run is how you find out if your account's SCPs/permission boundaries add surprises. If a call is denied, the error names the action; add it to `admin/student-policy.json` and `make policy`.
 
@@ -67,6 +74,8 @@ make audit                          # should show nothing
 Belt and braces: set an **AWS Budget alert** (e.g. $10) on the account, and put a calendar reminder to run `make audit` the day after class.
 
 ## Choosing a different region, instance types or expiry
+
+Set them in `admin/.env` (or on the command line):
 
 ```bash
 REGION=us-east-1 EXPIRES_HOURS=8 INSTANCE_TYPES=t3.micro make policy

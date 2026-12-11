@@ -13,11 +13,16 @@ REGION="${REGION:-${AWS_DEFAULT_REGION:-us-west-2}}"
 
 ACCOUNT="$(aws sts get-caller-identity --query Account --output text)"
 POLICY_ARN="arn:aws:iam::$ACCOUNT:policy/ec2lab/ec2lab-student-policy"
+SSM_POLICY_ARN="arn:aws:iam::$ACCOUNT:policy/ec2lab/ec2lab-student-ssm-policy"
 USER="ec2lab-student-$NAME"
 OUT="$HERE/out"; mkdir -p "$OUT"; chmod 700 "$OUT"
 
-aws iam get-policy --policy-arn "$POLICY_ARN" >/dev/null 2>&1 ||
-  { echo "❌ Shared policy not found. Run first: make policy" >&2; exit 1; }
+for p in "$POLICY_ARN" "$SSM_POLICY_ARN"; do
+  aws iam get-policy --policy-arn "$p" >/dev/null 2>&1 ||
+    { echo "❌ Shared policy not found ($p). Run first: make policy" >&2; exit 1; }
+done
+aws iam get-instance-profile --instance-profile-name ec2lab-ssm-profile >/dev/null 2>&1 ||
+  echo "⚠️  SSM instance profile missing: run 'make ssm-role' before students launch (or they must use SSM_PROFILE=)"
 
 if aws iam get-user --user-name "$USER" >/dev/null 2>&1; then
   [ "$ROTATE" = "--rotate" ] || { echo "❌ $USER already exists. Use --rotate to issue a new key, or 'make teardown STUDENT=$NAME' first." >&2; exit 1; }
@@ -28,8 +33,8 @@ else
   # The Student tag is what the policy keys off: ${aws:PrincipalTag/Student}
   aws iam create-user --user-name "$USER" --path /ec2lab/ \
     --tags "Key=Student,Value=$NAME" "Key=Lab,Value=ec2-lab" >/dev/null
-  aws iam attach-user-policy --user-name "$USER" --policy-arn "$POLICY_ARN"
 fi
+for p in "$POLICY_ARN" "$SSM_POLICY_ARN"; do aws iam attach-user-policy --user-name "$USER" --policy-arn "$p"; done
 
 read -r AKID SECRET < <(aws iam create-access-key --user-name "$USER" \
   --query 'AccessKey.[AccessKeyId,SecretAccessKey]' --output text)

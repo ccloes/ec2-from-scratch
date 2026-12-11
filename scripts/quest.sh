@@ -4,13 +4,14 @@
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 DIR="$ROOT/.quest"
 
-declare -a ORDER=(tf-up cfn-up cdk-up ssh rdp clean-sweep)
+declare -a ORDER=(tf-up cfn-up cdk-up ssh rdp ssm clean-sweep)
 declare -A TITLE=(
   [tf-up]="🏗️  Terraformer      — launched with Terraform"
   [cfn-up]="📚 Stack Master     — launched with CloudFormation"
   [cdk-up]="🧱 Construct Hero   — launched with CDK"
   [ssh]="🐚 Shell Shocked    — SSH'd into a Linux instance"
   [rdp]="🪟 Window Washer    — got an RDP-ready Windows instance"
+  [ssm]="🔌 Tunnel Vision    — connected with Session Manager (no open ports)"
   [clean-sweep]="🧹 Clean Sweep     — destroyed EVERYTHING"
 )
 

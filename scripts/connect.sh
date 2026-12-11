@@ -3,6 +3,9 @@
 #   info   — show IPs and how to connect
 #   ssh    — open an SSH session to the Linux instance
 #   rdp    — fetch the Windows Administrator password and write an .rdp file
+#   ssm       — Session Manager shell on Linux (no key, no open port)
+#   sshproxy  — real SSH to Linux tunnelled through Session Manager
+#   rdpproxy  — RDP to Windows tunnelled through Session Manager (localhost:33389)
 #   verify — THE FINISH LINE: proves SSH works on Linux and RDP works on Windows
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 require_student
@@ -39,6 +42,11 @@ retry() { # label, cmd...
 }
 
 ssh_opts=(-i "$KEY_FILE" -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8)
+
+need_plugin() {
+  command -v session-manager-plugin >/dev/null 2>&1 ||
+    die "The Session Manager plugin is not installed. Run: make prereqs   (docs/SSM.md)"
+}
 
 write_rdp() { # ip
   mkdir -p "$ROOT/.keys"
@@ -85,6 +93,41 @@ case "$action" in
     if [ "$(uname)" = "Darwin" ]; then open "$RDP_FILE" 2>/dev/null || true; fi
     ;;
 
+  ssm)
+    [ -n "${LID:-}" ] || die "No running Linux instance for '$method'. Run the matching *-up target first."
+    need_plugin
+    bash "$ROOT/scripts/quest.sh" award ssm
+    say "🔌 Session Manager shell on $LID (no key, no open port). Type 'exit' to leave."
+    exec aws ssm start-session --target "$LID"
+    ;;
+
+  sshproxy)
+    [ -n "${LID:-}" ] || die "No running Linux instance for '$method'. Run the matching *-up target first."
+    need_plugin
+    bash "$ROOT/scripts/quest.sh" award ssm
+    say "🔌 SSH to $LID through Session Manager (uses your key; port 22 does not need to be open)"
+    exec ssh -i "$KEY_FILE" -o StrictHostKeyChecking=accept-new \
+      -o ProxyCommand="aws ssm start-session --target %h --document-name AWS-StartSSHSession --parameters portNumber=%p" \
+      "ec2-user@$LID"
+    ;;
+
+  rdpproxy)
+    [ -n "${WID:-}" ] || die "No running Windows instance for '$method'. Run the matching *-up target first."
+    need_plugin
+    port="${LOCAL_RDP_PORT:-33389}"
+    pw="$(get_password "$WID")"
+    [ -n "$pw" ] || die "Windows is still generating its password. Wait a few minutes and retry (make rdp-ssm-${2})."
+    write_rdp "localhost:$port"
+    bash "$ROOT/scripts/quest.sh" award ssm
+    say "🪟 RDP through Session Manager: keep THIS terminal open, then connect your RDP client to:"
+    say "   Host     : localhost:$port"
+    say "   Username : Administrator"
+    say "   Password : $pw"
+    say "   RDP file : .keys/$PREFIX-$method.rdp"
+    exec aws ssm start-session --target "$WID" --document-name AWS-StartPortForwardingSession \
+      --parameters "{\"portNumber\":[\"3389\"],\"localPortNumber\":[\"$port\"]}"
+    ;;
+
   verify)
     fail=0
     say "🏁 Verifying $method for student '$STUDENT' (will retry up to ${WAIT}s while instances boot)"
@@ -104,11 +147,18 @@ case "$action" in
     else
       if retry "RDP port 3389 on $WIP" port_open "$WIP" 3389; then say "✅ RDP port 3389 reachable on $WIP"
       else say "❌ Port 3389 not reachable on $WIP"; fail=1; fi
-      if retry "Windows password" bash -c "[ -n \"\$(aws ec2 get-password-data --instance-id $WID --priv-launch-key '$KEY_FILE' --query PasswordData --output text 2>/dev/null | grep -v '^None\$')\" ]"; then
+      if retry "Windows password" bash -c "[ -n \"\$(aws ec2 get-password-data --instance-id $WID --priv-launch-key '$KEY_FILE' --query PasswordData --output text 2>/dev/null | grep -v '^None$')\" ]"; then
         write_rdp "$WIP"
         say "✅ Windows Administrator password decrypted — run: make rdp-${2}"
         [ "$fail" = 0 ] && bash "$ROOT/scripts/quest.sh" award rdp
       else say "❌ Windows password not available yet"; fail=1; fi
+    fi
+    # --- Session Manager (informational: does not fail the run)
+    if [ -n "${SSM_PROFILE:-}" ] && [ -n "${LID:-}" ]; then
+      ssm_online() { [ "$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$LID" --query 'InstanceInformationList[0].PingStatus' --output text 2>/dev/null)" = "Online" ]; }
+      if (WAIT=300; retry "Session Manager registration" ssm_online); then
+        say "✅ Session Manager sees the Linux instance: try make ssm-${2}, make ssh-ssm-${2}, make rdp-ssm-${2}"
+      else say "⚠️  Not registered with Session Manager yet (needs the instance profile + 2-5 min). SSH/RDP above are unaffected."; fi
     fi
     [ "$fail" = 0 ] && say "🎉 $method: you can SSH into Linux and RDP into Windows!" || exit 1
     ;;

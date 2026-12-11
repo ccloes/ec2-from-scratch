@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prints the student policy with placeholders filled in.
+# Prints a student policy with placeholders filled in.   usage: render-policy.sh [student-policy.json|student-ssm-policy.json]
 # Env: REGION, ACCOUNT, EXPIRES_HOURS (default 24), INSTANCE_TYPES (comma list)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -14,4 +14,4 @@ jq --arg r "$REGION" --arg a "$ACCOUNT" --arg e "$EXPIRES" --arg t "$INSTANCE_TY
   | walk(
       if . == ["__INSTANCE_TYPES__"] then $types
       elif type == "string" then gsub("__REGION__"; $r) | gsub("__ACCOUNT__"; $a) | gsub("__EXPIRES__"; $e)
-      else . end)' "$HERE/student-policy.json"
+      else . end)' "$HERE/${1:-student-policy.json}"

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Installs everything the lab needs: AWS CLI v2, Terraform, Node.js (for CDK), jq, git, make.
+# Installs everything the lab needs: AWS CLI v2, Terraform, Node.js (for CDK), jq, git, make, Session Manager plugin.
 # Supports macOS (Homebrew), Debian/Ubuntu/WSL (apt) and Fedora/RHEL/Amazon Linux (dnf).
 # Safe to re-run: skips anything already installed.   DRY_RUN=1 prints instead of executing.
 set -euo pipefail
@@ -27,6 +27,7 @@ install_mac() {
   have terraform || run "brew tap hashicorp/tap && brew install hashicorp/tap/terraform"
   have node      || run "brew install node"
   have jq        || run "brew install jq"
+  have session-manager-plugin || run "brew install --cask session-manager-plugin"
 }
 
 install_linux_common() { # terraform + aws cli from official downloads (distro packages are too old)
@@ -38,12 +39,17 @@ install_linux_common() { # terraform + aws cli from official downloads (distro p
   fi
 }
 
+SSM_DEB_ARCH="ubuntu_64bit"; SSM_RPM_ARCH="linux_64bit"
+[ "$TF_ARCH" = "arm64" ] && { SSM_DEB_ARCH="ubuntu_arm64"; SSM_RPM_ARCH="linux_arm64"; }
+SSM_URL="https://s3.amazonaws.com/session-manager-downloads/plugin/latest"
+
 node_ok() { have node && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 18 ]; }
 
 install_apt() {
   run "$SUDO apt-get update -y"
   run "$SUDO apt-get install -y curl unzip jq git make openssh-client netcat-openbsd ca-certificates"
   install_linux_common
+  have session-manager-plugin || run "tmp=\$(mktemp -d) && curl -fsSL $SSM_URL/$SSM_DEB_ARCH/session-manager-plugin.deb -o \$tmp/ssm.deb && $SUDO dpkg -i \$tmp/ssm.deb && rm -rf \$tmp"
   if ! node_ok; then
     run "curl -fsSL https://deb.nodesource.com/setup_lts.x | $SUDO -E bash - && $SUDO apt-get install -y nodejs"
   fi
@@ -52,6 +58,7 @@ install_apt() {
 install_dnf() {
   run "$SUDO dnf install -y curl unzip jq git make openssh-clients nmap-ncat"
   install_linux_common
+  have session-manager-plugin || run "$SUDO dnf install -y $SSM_URL/$SSM_RPM_ARCH/session-manager-plugin.rpm"
   if ! node_ok; then run "$SUDO dnf install -y nodejs npm"; fi
 }
 

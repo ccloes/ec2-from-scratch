@@ -11,19 +11,21 @@ LINUX_TYPE   ?= t3.micro
 WINDOWS_TYPE ?= t3.micro
 ARCH         ?= x86_64
 TF           ?= terraform
+# Instance profile that enables Session Manager (docs/SSM.md). Empty (SSM_PROFILE=) = none.
+SSM_PROFILE  ?= ec2lab-ssm-profile
 
 PREFIX   := ec2lab-$(STUDENT)
 KEY_NAME := $(PREFIX)-key
 AMI_PATH := /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-$(ARCH)
 
-export STUDENT REGION LINUX_TYPE WINDOWS_TYPE ARCH PREFIX KEY_NAME
+export STUDENT REGION LINUX_TYPE WINDOWS_TYPE ARCH PREFIX KEY_NAME SSM_PROFILE
 export AWS_DEFAULT_REGION := $(REGION)
 # Never mix the lab's static keys with leftovers from your own AWS logins.
 unexport AWS_PROFILE AWS_SESSION_TOKEN AWS_SECURITY_TOKEN
 
 TF_VARS = -var student=$(STUDENT) -var region=$(REGION) -var key_name=$(KEY_NAME) \
           -var linux_instance_type=$(LINUX_TYPE) -var windows_instance_type=$(WINDOWS_TYPE) \
-          -var architecture=$(ARCH) -var my_cidr=$$(bash $(CURDIR)/scripts/my-ip.sh)
+          -var architecture=$(ARCH) -var ssm_profile=$(SSM_PROFILE) -var my_cidr=$$(bash $(CURDIR)/scripts/my-ip.sh)
 
 .PHONY: help prereqs setup check key key-reset quest status \
         tf-plan tf-up tf-down cfn-up cfn-down cdk-synth cdk-up cdk-down \
@@ -32,7 +34,7 @@ TF_VARS = -var student=$(STUDENT) -var region=$(REGION) -var key_name=$(KEY_NAME
 help: ## Show this help
 	@echo ""; echo "  🚀 EC2 from Scratch   (STUDENT=$(or $(STUDENT),<not set>)  REGION=$(REGION))"; echo ""
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z0-9_-]+:.*## /{printf "  \033[36m%-14s\033[0m %s\n",$$1,$$2}' $(MAKEFILE_LIST)
-	@echo ""; echo "  Also: info-<m> ssh-<m> rdp-<m> verify-<m>   where <m> is tf, cfn or cdk"; echo ""
+	@echo ""; echo "  Also: info-<m> ssh-<m> rdp-<m> verify-<m>   where <m> is tf, cfn or cdk"; echo "  No open ports needed (Session Manager, see docs/SSM.md): ssm-<m> (shell)  ssh-ssm-<m> (SSH over SSM)  rdp-ssm-<m> (RDP tunnel)"; echo ""
 
 ## ---- Setup -----------------------------------------------------------------
 prereqs: ## Install AWS CLI, Terraform, Node.js, jq (macOS / Ubuntu / WSL)
@@ -79,7 +81,7 @@ cfn-up: ## CloudFormation: build VPC + Linux + Windows instances
 	@bash scripts/check.sh && bash scripts/key.sh create
 	aws cloudformation deploy --stack-name $(PREFIX)-cfn --template-file cloudformation/ec2-lab.yaml \
 	  --parameter-overrides Student=$(STUDENT) KeyName=$(KEY_NAME) MyCidr=$$(bash scripts/my-ip.sh) \
-	    LinuxInstanceType=$(LINUX_TYPE) WindowsInstanceType=$(WINDOWS_TYPE) LinuxImageId=$(AMI_PATH) \
+	    LinuxInstanceType=$(LINUX_TYPE) WindowsInstanceType=$(WINDOWS_TYPE) LinuxImageId=$(AMI_PATH) SsmProfile=$(SSM_PROFILE) \
 	  --tags Lab=ec2-lab Student=$(STUDENT) Method=cloudformation --no-fail-on-empty-changeset
 	@bash scripts/quest.sh award cfn-up
 	@bash scripts/connect.sh info cfn
@@ -117,6 +119,9 @@ cdk-down: ## CDK: destroy the CDK stack
 info-%: ; @bash scripts/check.sh && bash scripts/connect.sh info $*
 ssh-%: ; @bash scripts/check.sh && bash scripts/connect.sh ssh $*
 rdp-%: ; @bash scripts/check.sh && bash scripts/connect.sh rdp $*
+ssm-%: ; @bash scripts/check.sh && bash scripts/connect.sh ssm $*
+ssh-ssm-%: ; @bash scripts/check.sh && bash scripts/connect.sh sshproxy $*
+rdp-ssm-%: ; @bash scripts/check.sh && bash scripts/connect.sh rdpproxy $*
 verify-%: ; @bash scripts/check.sh && bash scripts/connect.sh verify $*
 
 verify: ## Verify SSH + RDP for every method you have deployed

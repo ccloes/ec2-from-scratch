@@ -44,6 +44,12 @@ variable "windows_instance_type" {
   }
 }
 
+variable "ssm_profile" {
+  description = "Instance profile that lets the instances register with SSM Session Manager (created by the instructor). Empty = none."
+  type        = string
+  default     = "ec2lab-ssm-profile"
+}
+
 variable "architecture" {
   description = "x86_64 or arm64 (arm64 only with t4g.* Linux types)."
   type        = string

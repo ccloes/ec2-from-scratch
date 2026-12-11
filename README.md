@@ -52,7 +52,7 @@ You need **git** and **make** to get started; `make prereqs` installs the rest (
 ```bash
 xcode-select --install              # gives you git + make
 # Install Homebrew from https://brew.sh, then:
-git clone https://github.intuit.com/ccloes/ec2-from-scratch.git && cd ec2-from-scratch
+git clone <repo-url> && cd ec2-from-scratch
 make prereqs
 ```
 For RDP, install **Windows App** (free, Mac App Store).
@@ -67,7 +67,7 @@ wsl --install -d Ubuntu     # reboot when asked, then open "Ubuntu" from the Sta
 Then inside Ubuntu:
 ```bash
 sudo apt-get update && sudo apt-get install -y git make
-git clone https://github.intuit.com/ccloes/ec2-from-scratch.git && cd ec2-from-scratch
+git clone <repo-url> && cd ec2-from-scratch
 make prereqs
 ```
 For RDP, use the built-in **Remote Desktop Connection** (`mstsc`) app in Windows (not inside WSL).
@@ -77,12 +77,13 @@ For RDP, use the built-in **Remote Desktop Connection** (`mstsc`) app in Windows
 
 ```bash
 sudo apt-get install -y git make     # or: sudo dnf install -y git make
-git clone https://github.intuit.com/ccloes/ec2-from-scratch.git && cd ec2-from-scratch
+git clone <repo-url> && cd ec2-from-scratch
 make prereqs
 ```
 For RDP install Remmina (`sudo apt-get install remmina`).
 </details>
 
+`<repo-url>` is the clone URL your instructor gives you.
 No `git clone` access? On the repo page choose **Code → Download ZIP**, unzip, and `cd` into it.
 Prefer containers? Open the repo in VS Code and choose **Reopen in Container** (`.devcontainer/` has everything except an RDP client).
 

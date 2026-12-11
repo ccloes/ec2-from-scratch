@@ -1,0 +1,163 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  EC2 from Scratch (CloudFormation): VPC, public subnet, internet gateway, route table,
+  security group, one Linux instance (SSH) and one Windows instance (RDP).
+  Deployed with `aws cloudformation deploy` — see the Makefile. Stack tags (Lab, Student,
+  Method) are passed on the command line and CloudFormation copies them to every resource.
+
+Parameters:
+  Student:
+    Type: String
+    AllowedPattern: "^[a-z][a-z0-9]{1,15}$"
+    Description: Your lab name (namespace).
+  KeyName:
+    Type: String
+    Description: Key pair created by `make key`.
+  MyCidr:
+    Type: String
+    AllowedPattern: "^(\\d{1,3}\\.){3}\\d{1,3}/\\d{1,2}$"
+    Description: Only this CIDR can reach SSH/HTTP/RDP (your public IP as /32).
+  LinuxInstanceType:
+    Type: String
+    Default: t3.micro
+    AllowedValues: [t3.micro, t3.small, t3a.micro, t2.micro, t4g.micro, t4g.small]
+  WindowsInstanceType:
+    Type: String
+    Default: t3.micro
+    AllowedValues: [t3.micro, t3.small, t3a.micro, t2.micro]
+  # These two are SSM *paths*; CloudFormation resolves them to the newest AMI ID at deploy time.
+  LinuxImageId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+  WindowsImageId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-windows-latest/Windows_Server-2022-English-Full-Base
+
+Resources:
+  # --- Network ---------------------------------------------------------------
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.43.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-cfn-vpc" }
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-cfn-igw" }
+
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.43.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-cfn-public" }
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-cfn-rt" }
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0 # anything not local goes to the internet
+      GatewayId: !Ref InternetGateway
+
+  SubnetRouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref PublicSubnet
+      RouteTableId: !Ref PublicRouteTable
+
+  SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub "ec2lab-${Student}-cfn-sg"
+      GroupDescription: SSH, HTTP and RDP from your IP only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { Description: SSH, IpProtocol: tcp, FromPort: 22, ToPort: 22, CidrIp: !Ref MyCidr }
+        - { Description: HTTP, IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: !Ref MyCidr }
+        - { Description: RDP, IpProtocol: tcp, FromPort: 3389, ToPort: 3389, CidrIp: !Ref MyCidr }
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-cfn-sg" }
+
+  # --- Instances -------------------------------------------------------------
+  LinuxInstance:
+    Type: AWS::EC2::Instance
+    DependsOn: DefaultRoute # internet must work before user-data runs dnf
+    Properties:
+      ImageId: !Ref LinuxImageId
+      InstanceType: !Ref LinuxInstanceType
+      KeyName: !Ref KeyName
+      NetworkInterfaces:
+        - DeviceIndex: "0"
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref PublicSubnet
+          GroupSet: [!Ref SecurityGroup]
+      MetadataOptions:
+        HttpTokens: required # IMDSv2 only
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { VolumeSize: 8, VolumeType: gp3, DeleteOnTermination: true }
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          dnf install -y nginx
+          TOKEN=$(curl -s -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
+          IID=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
+          cat > /usr/share/nginx/html/index.html <<HTML
+          <h1>It's alive! 🚀</h1>
+          <p>Built by <b>${Student}</b> with <b>CloudFormation</b> on instance $IID</p>
+          HTML
+          systemctl enable --now nginx
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-cfn-linux" }
+        - { Key: Os, Value: linux }
+
+  WindowsInstance:
+    Type: AWS::EC2::Instance
+    DependsOn: DefaultRoute
+    Properties:
+      ImageId: !Ref WindowsImageId
+      InstanceType: !Ref WindowsInstanceType
+      KeyName: !Ref KeyName # used to encrypt the Administrator password
+      NetworkInterfaces:
+        - DeviceIndex: "0"
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref PublicSubnet
+          GroupSet: [!Ref SecurityGroup]
+      MetadataOptions:
+        HttpTokens: required
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 30, VolumeType: gp3, DeleteOnTermination: true }
+      Tags:
+        - { Key: Name, Value: !Sub "ec2lab-${Student}-cfn-windows" }
+        - { Key: Os, Value: windows }
+
+Outputs:
+  LinuxPublicIp:
+    Value: !GetAtt LinuxInstance.PublicIp
+  WindowsPublicIp:
+    Value: !GetAtt WindowsInstance.PublicIp
+  WebUrl:
+    Value: !Sub "http://${LinuxInstance.PublicIp}"

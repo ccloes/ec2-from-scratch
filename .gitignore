@@ -1,5 +1,7 @@
 # Secrets — never commit
 .env
+.env.*
+!.env.sample
 .keys/
 *.pem
 admin/out/

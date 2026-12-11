@@ -3,18 +3,23 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
+-include .env
+
 REGION         ?= $(or $(AWS_DEFAULT_REGION),us-west-2)
 EXPIRES_HOURS  ?= 24
 INSTANCE_TYPES ?= t3.micro,t3.small,t3a.micro,t2.micro,t4g.micro,t4g.small
 export REGION EXPIRES_HOURS INSTANCE_TYPES
 export AWS_DEFAULT_REGION := $(REGION)
 
-.PHONY: help policy show-policy student students quota audit teardown teardown-resources teardown-all nuke
+.PHONY: help setup policy show-policy student students quota audit teardown teardown-resources teardown-all nuke
 
 help: ## Show this help
 	@echo ""; echo "  🎛️  Instructor console (region $(REGION))"; echo ""
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z0-9_-]+:.*## /{printf "  \033[36m%-20s\033[0m %s\n",$$1,$$2}' $(MAKEFILE_LIST)
 	@echo ""
+
+setup: ## Create admin/.env from admin/.env.sample (profile, region, expiry)
+	@bash setup-env.sh $(if $(FORCE),--force)
 
 show-policy: ## Print the rendered student policy (no AWS changes)
 	@bash render-policy.sh

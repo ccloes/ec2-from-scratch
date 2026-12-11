@@ -19,22 +19,24 @@ Each quest builds the same thing: a private network, a Linux box (SSH + a tiny w
 1. the lab credentials are fenced to resources *you* created (so you can't wreck, or use, anyone else's network), and
 2. a server is only reachable if you understand the five pieces below. That's the lesson.
 
-```
-                    Internet
-                       │
-              ┌────────┴────────┐
-              │ Internet Gateway│  ← the door to the internet
-              └────────┬────────┘
-   ┌───────────────────┼────────────────────────── VPC 10.x.0.0/16 ──┐
-   │   Route table:  0.0.0.0/0 → Internet Gateway   ← "how to reach the door"
-   │   ┌───────────────┴──────────── Public subnet 10.x.1.0/24 ──┐    │
-   │   │  Security group (firewall): 22, 80, 3389 from YOUR IP   │    │
-   │   │   🐧 Linux  t3.micro  ──SSH :22 / web :80               │    │
-   │   │   🪟 Windows t3.micro ──RDP :3389                       │    │
-   │   └─────────────────────────────────────────────┘    │
-   └───────────────────────────────────────────────────────────────────┘
-   Key pair: SSH login for Linux; decrypts the Windows Administrator password
-   AMI: newest Amazon Linux 2023 / Windows Server 2022 (looked up automatically)
+```mermaid
+flowchart TD
+    net([Internet]) --- igw["Internet Gateway<br/>the door to the internet"]
+    subgraph vpc["VPC 10.x.0.0/16"]
+        rt["Route table<br/>0.0.0.0/0 goes to the Internet Gateway<br/>how to reach the door"]
+        subgraph subnet["Public subnet 10.x.1.0/24"]
+            sg{{"Security group (firewall)<br/>ports 22, 80, 3389 from YOUR IP only"}}
+            lin["Linux t3.micro<br/>SSH :22 and web :80"]
+            win["Windows t3.micro<br/>RDP :3389"]
+        end
+    end
+    igw --- rt --- sg
+    sg --- lin
+    sg --- win
+    key["Key pair<br/>SSH login for Linux, decrypts the Windows Administrator password"] -.-> lin
+    key -.-> win
+    ami["AMI<br/>newest Amazon Linux 2023 and Windows Server 2022, looked up automatically"] -.-> lin
+    ami -.-> win
 ```
 
 No NAT gateway, no load balancer, no Elastic IPs, no IAM roles: those cost money (or need powers your keys don't have). More in [`docs/CONCEPTS.md`](docs/CONCEPTS.md).

@@ -18,7 +18,7 @@ require_student
 if ! arn=$(aws sts get-caller-identity --query Arn --output text 2>&1); then
   die "AWS credentials are not working:
    $arn
-   Did you save the file your instructor gave you as .env in the repo root?"
+   No .env yet? Run: make setup   (or: make setup FROM=<file your instructor sent>)"
 fi
 
 if [ "${ALLOW_ANY_IDENTITY:-0}" != "1" ] && [[ "$arn" != *"user/ec2lab/ec2lab-student-$STUDENT" ]]; then

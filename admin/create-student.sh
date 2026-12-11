@@ -47,4 +47,5 @@ chmod 600 "$FILE"
 
 echo "✅ Student '$NAME' ready  (IAM user $USER, region $REGION)"
 echo "   Hand-out file: admin/out/$NAME.env   ← send via a secure channel (not a public Slack channel)"
+echo "   Student runs: make setup FROM=<path to that file>   (creates their git-ignored .env, chmod 600)"
 echo "   Keys take ~10 seconds to become active."

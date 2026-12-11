@@ -1,0 +1,10 @@
+{
+  "name": "ec2-from-scratch",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers/features/aws-cli:1": {},
+    "ghcr.io/devcontainers/features/terraform:1": { "installTerraformDocs": false },
+    "ghcr.io/devcontainers/features/node:1": { "version": "lts" }
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y make jq netcat-openbsd openssh-client"
+}

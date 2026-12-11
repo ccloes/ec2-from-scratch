@@ -22,6 +22,8 @@ make student STUDENTS="alice bob carol"      # one IAM user + API key each → a
 
 Send each student their `admin/out/<name>.env` over a private channel (DM, not a shared channel). They run `make setup FROM=<that file>` (or save it as `.env` themselves).
 
+See [`examples/`](../examples): `alice.env.sample` shows exactly what the hand-out file looks like (fake AWS-documentation keys), and `student-welcome-message.md` is a ready-to-edit message to send with it.
+
 **Dry run first.** Create a student called `test`, put its `.env` in a clone of this repo, and run `make tf-up verify-tf`, `make cfn-up verify-cfn`, `make cdk-up verify-cdk`, `make destroy-all`. The IAM policy was written against AWS's documented permission model but **has not been run against a live account by the author**; this 20-minute dry run is how you find out if your account's SCPs/permission boundaries add surprises. If a call is denied, the error names the action; add it to `admin/student-policy.json` and `make policy`.
 
 ### Account limits that will bite (the defaults are small)

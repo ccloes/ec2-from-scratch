@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.sample
+*.env
 .keys/
 *.pem
 admin/out/

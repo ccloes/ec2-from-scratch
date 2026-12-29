@@ -1,0 +1,10 @@
+# The dev container (see .devcontainer/devcontainer.json). VS Code starts it for you, or by hand:
+#   docker compose up -d --build && docker compose exec lab bash
+name: ec2-from-scratch
+services:
+  lab:
+    build: .devcontainer   # only this folder is sent to the build, so .env can't end up in the image
+    init: true
+    command: sleep infinity
+    volumes:
+      - .:/workspace       # your copy of the repo, including your private .env, .keys/ and Terraform state

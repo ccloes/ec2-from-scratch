@@ -1,10 +1,26 @@
 {
-  "name": "ec2-from-scratch",
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
-  "features": {
-    "ghcr.io/devcontainers/features/aws-cli:1": {},
-    "ghcr.io/devcontainers/features/terraform:1": { "installTerraformDocs": false },
-    "ghcr.io/devcontainers/features/node:1": { "version": "lts" }
+  "name": "EC2 from Scratch",
+  "dockerComposeFile": "../compose.yaml",
+  "service": "lab",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+  "remoteUser": "student",
+  "postCreateCommand": "bash scripts/verify-env.sh",
+  "forwardPorts": [33389],
+  "portsAttributes": {
+    "33389": { "label": "RDP through Session Manager (make rdp-ssm-*)", "onAutoForward": "silent" }
   },
-  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y make jq netcat-openbsd openssh-client"
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "hashicorp.terraform",
+        "bierner.markdown-mermaid",
+        "timonwong.shellcheck"
+      ],
+      "settings": {
+        "files.eol": "\n",
+        "terminal.integrated.defaultProfile.linux": "bash"
+      }
+    }
+  }
 }

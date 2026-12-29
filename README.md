@@ -43,7 +43,27 @@ No NAT gateway, no load balancer, no Elastic IPs, no IAM roles: those cost money
 
 ---
 
-## Step 0 — Install prerequisites (start from a bare machine)
+## Step 0 — Get ready (start from a bare machine)
+
+### The easy way: the dev container
+
+The repo describes its own ready-made workspace: a small Linux container with every tool the lab needs (AWS CLI v2 with the Session Manager plugin, Terraform, Node.js, jq), and a normal user called `student`. It's the same on every computer.
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (on Linux, [Docker Engine](https://docs.docker.com/engine/install/) with Compose) and start it. Then install [VS Code](https://code.visualstudio.com/) with the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension.
+2. Clone the repo. **On Windows, do this inside WSL** (`wsl --install -d Ubuntu` in PowerShell, then use the Ubuntu terminal). In a Windows folder, file permissions don't work and ssh will refuse your key.
+   ```bash
+   git clone <repo-url> && cd ec2-from-scratch && code .
+   ```
+3. In VS Code, press `F1` and choose **Dev Containers: Reopen in Container**. The first time takes a few minutes. It ends with `🚀 Ready`.
+4. Install a Remote Desktop client on **your own computer**, not in the container: **Windows App** on macOS (free, Mac App Store), the built-in **Remote Desktop Connection** (`mstsc`) on Windows, or Remmina on Linux.
+
+Run every `make` command in this README in **a terminal in that VS Code window**.
+
+> **Work laptop?** Docker Desktop needs a paid plan at larger companies. Docker Engine inside WSL or Linux doesn't, and neither does installing the tools yourself, below.
+>
+> **GitHub Codespaces** also reads these files, but the firewall then lets in the codespace, not your computer: `make verify-<m>` and `make ssh-<m>` work, while your own browser and RDP client can't reach the servers directly.
+
+### Or install the tools yourself
 
 You need **git** and **make** to get started; `make prereqs` installs the rest (AWS CLI v2, Terraform, Node.js, jq).
 
@@ -85,7 +105,7 @@ For RDP install Remmina (`sudo apt-get install remmina`).
 
 `<repo-url>` is the clone URL your instructor gives you.
 No `git clone` access? On the repo page choose **Code → Download ZIP**, unzip, and `cd` into it.
-Prefer containers? Open the repo in VS Code and choose **Reopen in Container** (`.devcontainer/` has everything except an RDP client).
+Check either way at any time with `make verify-env`.
 
 ## Step 1 — Create your private `.env` (the right way to keep secrets)
 
@@ -93,10 +113,12 @@ Your instructor sends you an `.env`-style file with your AWS keys, the region an
 
 ```bash
 make setup                          # interactive: copies .env.sample to .env and asks for your values (secret typed hidden)
-# or, if you were sent a file:
-make setup FROM=~/Downloads/yourname.env
+# or, if you were sent a file, put it in this folder first (in VS Code, drag it onto the file list):
+make setup FROM=yourname.env
 make check                          # ✅ tools OK, credentials OK
 ```
+
+Git ignores every `.env` file, so `yourname.env` can't be committed. Delete it once `make check` passes. The dev container can read your `.env`, but it is never copied into its image.
 
 What `make setup` teaches (and enforces):
 
@@ -177,9 +199,10 @@ See [`docs/INSTRUCTOR.md`](docs/INSTRUCTOR.md): create locked-down student API k
 ## Layout
 
 ```
+.devcontainer/        the ready-made workspace (with compose.yaml)
 .env.sample           safe template for your private .env (make setup)
 Makefile              student commands (make help)
-scripts/              prereq installer, env setup, credential check, ssh/rdp/verify helpers, badges
+scripts/              prereq installer, readiness check, env setup, credential check, ssh/rdp/verify helpers, badges
 terraform/            Quest 1
 cloudformation/       Quest 2
 cdk/                  Quest 3

@@ -26,6 +26,14 @@ See [`examples/`](../examples): `alice.env.sample` shows exactly what the hand-o
 
 **Dry run first.** Create a student called `test`, put its `.env` in a clone of this repo, and run `make tf-up verify-tf`, `make cfn-up verify-cfn`, `make cdk-up verify-cdk`, `make destroy-all`. The IAM policy was written against AWS's documented permission model but **has not been run against a live account by the author**; this 20-minute dry run is how you find out if your account's SCPs/permission boundaries add surprises. If a call is denied, the error names the action; add it to `admin/student-policy.json` and `make policy`.
 
+### The dev container
+
+`.devcontainer/devcontainer.json` starts the `lab` service from `compose.yaml` as the user `student`, with the repo at `/workspace`, and then runs `scripts/verify-env.sh`. Ask students to open it **before** class: the first build downloads several hundred megabytes, which is slow for a whole room on one Wi-Fi.
+
+Student keys stay in the git-ignored `.env` (and `.keys/`) in the student's own copy of the repo. They survive a rebuild of the container and are never part of the image. Without VS Code: `docker compose up -d --build && docker compose exec lab bash` (then `localhost:33389` is not forwarded, so use `make rdp-<m>`).
+
+The container can't see the AWS profiles on your own computer (`~/.aws`), so run the `admin/` commands outside it.
+
 ### Account limits that will bite (the defaults are small)
 
 | Limit | Default | Why it matters |

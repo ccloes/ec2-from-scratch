@@ -12,19 +12,21 @@ Hi `<name>`,
 Thanks for joining the EC2 mentoring session on `<date>`. By the end you'll SSH into a Linux server and
 Remote Desktop into a Windows server that you built yourself in AWS, using Terraform, CloudFormation and CDK.
 
-**Before the session (15 minutes, from a bare laptop)**
+**Before the session (20 minutes, from a bare laptop)**
 
-1. Get the code: `git clone <repo-url>` (or download the ZIP from the repo page), then `cd ec2-from-scratch`.
-2. Install the tools: `make prereqs`  (Windows users: set up WSL2 first, steps are in the README).
+1. Install Docker Desktop, VS Code and its Dev Containers extension. Links are in the README, Step 0, along with
+   a way that doesn't need Docker (`make prereqs`).
+2. Get the code: `git clone <repo-url>` (on Windows, inside WSL). Open the folder in VS Code and choose
+   **Reopen in Container**. Wait for "Ready". The first time downloads a lot, so please don't leave it for the day.
 3. Install an RDP client: Windows App on Mac, built-in Remote Desktop Connection on Windows, Remmina on Linux.
 
 **Your credentials (attached: `<name>.env`)**
 
-- Save the attachment somewhere outside the repo (e.g. Downloads), then run:
-  `make setup FROM=~/Downloads/<name>.env`
+- Put the attachment in the `ec2-from-scratch` folder (git ignores it), then run in VS Code's terminal:
+  `make setup FROM=<name>.env`
   This creates your private `.env` in the repo, locks it down (chmod 600) and confirms git will ignore it.
 - Then run `make check`. You should see "Tools OK, credentials OK".
-- Treat the file like a password: don't forward it, paste it in chat, or commit it. After setup you can delete the download.
+- Treat the file like a password: don't forward it, paste it in chat, or commit it. After setup, delete the attachment and the copy.
 - Your name in the lab is **`<name>`**: everything you build is named `ec2lab-<name>-...` and tagged with it.
 - The keys only work in **`<region>`**, can only create small EC2 resources tagged with your name, and **stop working at `<expiry date/time>`**.
 

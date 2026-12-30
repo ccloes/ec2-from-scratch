@@ -23,7 +23,9 @@ make policy          # publishes BOTH shared student policies (the 2nd one carri
 make update-students # make sure every existing student has both policies attached
 ```
 
-**Student:** `make prereqs` installs the Session Manager plugin for the AWS CLI (macOS: Homebrew cask; Ubuntu/WSL and
+**Student:** the dev container already has the Session Manager plugin, and VS Code forwards port 33389 from it to your own
+computer, so `localhost:33389` works in your RDP client. (If VS Code's **Ports** tab shows another local port, use that one.)
+Without the dev container, `make prereqs` installs the Session Manager plugin for the AWS CLI (macOS: Homebrew cask; Ubuntu/WSL and
 Fedora: official package). Then `make <m>-up` as usual: the instances launch wearing the lab instance profile.
 Give them 2-5 minutes after boot to appear as *Online*; `make verify-<m>` checks this and prints a warning (not a
 failure) if they haven't registered yet. To launch without it: `make tf-up SSM_PROFILE=`.

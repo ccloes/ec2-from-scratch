@@ -1,0 +1,2 @@
+# Scripts must keep Linux line endings, also when the repo is cloned on Windows.
+* text=auto eol=lf

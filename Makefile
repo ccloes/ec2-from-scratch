@@ -27,7 +27,7 @@ TF_VARS = -var student=$(STUDENT) -var region=$(REGION) -var key_name=$(KEY_NAME
           -var linux_instance_type=$(LINUX_TYPE) -var windows_instance_type=$(WINDOWS_TYPE) \
           -var architecture=$(ARCH) -var ssm_profile=$(SSM_PROFILE) -var my_cidr=$$(bash $(CURDIR)/scripts/my-ip.sh)
 
-.PHONY: help prereqs setup check key key-reset quest status \
+.PHONY: help prereqs verify-env setup check key key-reset quest status \
         tf-plan tf-up tf-down cfn-up cfn-down cdk-synth cdk-up cdk-down \
         verify destroy-all clean-local
 
@@ -39,6 +39,9 @@ help: ## Show this help
 ## ---- Setup -----------------------------------------------------------------
 prereqs: ## Install AWS CLI, Terraform, Node.js, jq (macOS / Ubuntu / WSL)
 	@bash scripts/install-prereqs.sh
+
+verify-env: ## Is this computer or dev container ready? (needs no AWS keys)
+	@bash scripts/verify-env.sh
 
 setup: ## Create your private .env from .env.sample  (FROM=<file> to use your instructor's file)
 	@bash scripts/setup-env.sh $(if $(FROM),--from $(FROM)) $(if $(FORCE),--force)

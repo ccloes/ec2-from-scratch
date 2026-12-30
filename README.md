@@ -186,3 +186,7 @@ cdk/                  Quest 3
 admin/                instructor console: .env setup, student policy, key creation, sweeper, quotas
 docs/                 concepts + instructor guide
 ```
+
+## License
+
+[Apache License 2.0](LICENSE)
